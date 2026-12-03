@@ -202,6 +202,7 @@ public:
   Node(const int _id);
   Node(const int _id, const int _isRoot, const int _isLeaf);
   Node(const Node& _n2);
+  Node& operator=(const Node& _n2);
 
   void deleteNeighbors();
   ~Node();

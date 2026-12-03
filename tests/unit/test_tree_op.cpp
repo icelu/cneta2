@@ -8,6 +8,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include <fstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -147,4 +148,102 @@ TEST_CASE("canonical tree strings contain no empty component", "[tree_op]"){
     REQUIRE_FALSE(canonical.empty());
     REQUIRE(canonical.front() != ':');
     REQUIRE(canonical.find("::") == std::string::npos);
+}
+
+// --------------------------------------------------------------------------
+// Copying a tree, and the neighbour lists used by NNI
+// --------------------------------------------------------------------------
+//
+// generate_neighbors() gives each node a list of Neighbor objects, which the
+// node frees in its destructor. A copy of a tree must not share them, or both
+// trees free the same objects.
+
+namespace {
+
+size_t count_neighbours(const evo_tree& tree){
+    size_t n = 0;
+    for(const auto& node : tree.nodes) n += node.neighbors.size();
+    return n;
+}
+
+// True if every neighbour points at a node of this tree.
+bool neighbours_point_into(const evo_tree& tree){
+    std::set<const Node*> own;
+    for(const auto& node : tree.nodes) own.insert(&node);
+    for(const auto& node : tree.nodes){
+        for(const Neighbor* nei : node.neighbors){
+            if(own.count(nei->node) == 0) return false;
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+TEST_CASE("assigning a tree does not share its neighbours", "[evo_tree]"){
+    evo_tree source = read_tree_info(data_path("tiny-tree.txt"), NS);
+    source.generate_neighbors();
+    const size_t built = count_neighbours(source);
+    REQUIRE(built > 0);
+
+    // The target has neighbours of its own, like a kept tree that tree
+    // search overwrites with a better one.
+    evo_tree target = read_tree_info(data_path("tiny-tree-alt.txt"), NS);
+    target.generate_neighbors();
+    REQUIRE(create_tree_string_uniq(target) != create_tree_string_uniq(source));
+
+    target = source;
+
+    // The tree is copied; the neighbours are not. The source keeps its own.
+    REQUIRE(create_tree_string_uniq(target) == create_tree_string_uniq(source));
+    REQUIRE(count_neighbours(target) == 0);
+    REQUIRE(count_neighbours(source) == built);
+    REQUIRE(neighbours_point_into(source));
+
+    // The target can build its own again.
+    target.generate_neighbors();
+    REQUIRE(count_neighbours(target) == built);
+    REQUIRE(neighbours_point_into(target));
+}
+
+TEST_CASE("copying a tree does not copy its neighbours", "[evo_tree]"){
+    evo_tree source = read_tree_info(data_path("tiny-tree.txt"), NS);
+    source.generate_neighbors();
+
+    evo_tree copy(source);
+
+    REQUIRE(create_tree_string_uniq(copy) == create_tree_string_uniq(source));
+    REQUIRE(count_neighbours(copy) == 0);
+    REQUIRE(count_neighbours(source) > 0);
+}
+
+TEST_CASE("assigning a tree to itself changes nothing", "[evo_tree]"){
+    evo_tree tree = read_tree_info(data_path("tiny-tree.txt"), NS);
+    tree.generate_neighbors();
+    const std::string before = create_tree_string_uniq(tree);
+    const size_t built = count_neighbours(tree);
+
+    evo_tree& same = tree;
+    tree = same;
+
+    REQUIRE(create_tree_string_uniq(tree) == before);
+    REQUIRE(count_neighbours(tree) == built);
+    REQUIRE(neighbours_point_into(tree));
+}
+
+TEST_CASE("delete_neighbors empties every node, and they can be rebuilt", "[evo_tree]"){
+    evo_tree tree = read_tree_info(data_path("tiny-tree.txt"), NS);
+    tree.generate_neighbors();
+    const size_t built = count_neighbours(tree);
+    REQUIRE(built > 0);
+
+    tree.delete_neighbors();
+    REQUIRE(count_neighbours(tree) == 0);
+
+    tree.delete_neighbors();   // a second call does nothing
+    REQUIRE(count_neighbours(tree) == 0);
+
+    tree.generate_neighbors();
+    REQUIRE(count_neighbours(tree) == built);
+    REQUIRE(neighbours_point_into(tree));
 }
