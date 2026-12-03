@@ -1894,7 +1894,9 @@ int main (int argc, char** const argv) {
         cout << endl;
     }
 
-    PRINT_LEVEL print_level{print_allele, print_mut, print_nex, print_relative, use_nwgd, random_round};
+    PRINT_LEVEL print_level{.print_allele = print_allele, .print_mut = print_mut,
+                            .print_nex = print_nex, .print_relative = print_relative,
+                            .use_nwgd = use_nwgd, .random_round = random_round};
 
     // output directory
     if(dir.back() != '/'){
@@ -1979,8 +1981,8 @@ int main (int argc, char** const argv) {
     cout << "\tSizes of site duplication/deletion:\t" << mean_dup_size << "\t" << mean_del_size << endl;
     cout << "\tNumber of sites with error:\t" << nerr << endl;
 
-    ITREE_PARAM itree_param{Ne, beta, gtime};
-    SV_SIZE sv_size{mean_dup_size, mean_del_size};
+    ITREE_PARAM itree_param{.Ne = Ne, .beta = beta, .gtime = gtime};
+    SV_SIZE sv_size{.mean_dup_size = mean_dup_size, .mean_del_size = mean_del_size};
 
     // simulate coalescent tree and apply SVs
     if(mode < 2){

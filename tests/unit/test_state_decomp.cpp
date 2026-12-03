@@ -43,24 +43,30 @@ struct AsrInput {
 AsrInput load_fixture(int max_site_change_haplotype){
     AsrInput in;
     const int cn_max = 4, max_wgd = 1, max_chr_change_haplotype = 1;
-    INPUT_PROPERTY prop{NS, cn_max, max_wgd, max_chr_change_haplotype, max_site_change_haplotype,
-                        DECOMP, /*is_total*/ 1, /*is_rcn*/ 0, /*is_bin*/ 0, /*incl_all*/ 1};
-    INPUT_DATA data{0, 0, 0, vector<int>(NS, 0), vector<int>(NS, 0), vector<int>(NS, 0)};
+    INPUT_PROPERTY prop{.Ns = NS, .cn_max = cn_max, .max_wgd = max_wgd,
+                        .max_chr_change_haplotype = max_chr_change_haplotype,
+                        .max_site_change_haplotype = max_site_change_haplotype,
+                        .model = DECOMP, .is_total = 1, .is_rcn = 0, .is_bin = 0, .incl_all = 1};
+    INPUT_DATA data{.num_invar_bins = 0, .num_total_bins = 0, .seg_size = 0,
+                    .sample_num_wgd = vector<int>(NS, 0), .chr_max_change = vector<int>(NS, 0),
+                    .site_max_change = vector<int>(NS, 0)};
     map<int, vector<vector<int>>> data_change;
     read_data_var_regions_by_chr_change(data_change, data_path("tiny-cn.txt.gz"), "", "", prop, data, 0);
     get_obs_vector_by_chr_change(data_change, in.vobs_change, NS);
 
     int max_site_change = *max_element(data.site_max_change.begin(), data.site_max_change.end());
-    in.obs_decomp = {/*m_max*/ 1, /*max_wgd*/ 0, /*max_chr_change*/ 0, max_site_change};
+    in.obs_decomp = {.m_max = 1, .max_wgd = 0, .max_chr_change = 0, .max_site_change = max_site_change};
 
     in.tree = read_tree_info(data_path("tiny-tree.txt"), NS);
     restore_mutation_rates(in.tree, vector<double>{0, 0.001, 0.001, 0, 0, 0});
     in.inodes = get_inodes_bottom_up(in.tree, 0);
 
-    in.lnl_type = {DECOMP, cn_max, max_wgd, max_chr_change_haplotype, max_site_change_haplotype,
-                   /*is_total*/ 1, /*cons*/ 1, /*max_tobs*/ 4.0, /*age*/ 100,
-                   /*use_repeat*/ 1, /*correct_bias*/ 0, data.num_invar_bins, data.seg_size,
-                   /*cn_type*/ 0, in.inodes};
+    in.lnl_type = {.model = DECOMP, .cn_max = cn_max, .max_wgd = max_wgd,
+                   .max_chr_change_haplotype = max_chr_change_haplotype,
+                   .max_site_change_haplotype = max_site_change_haplotype,
+                   .is_total = 1, .cons = 1, .max_tobs = 4.0, .patient_age = 100,
+                   .use_repeat = 1, .correct_bias = 0, .num_invar_bins = data.num_invar_bins,
+                   .n_sites_for_ic = data.seg_size, .cn_type = 0, .knodes = in.inodes};
     return in;
 }
 
@@ -280,7 +286,9 @@ TEST_CASE("haplotype tip states are the one observed state, also when marked as 
         for(int idx = 0; idx < dim_chr; idx++){
             for(int encoded : {0, 1}){
                 INFO("max_chr_change " << max_chr_change << ", index " << idx << ", encoded " << encoded);
-                CN_CHANGE obs{0, 1, encoded ? idx * CHANGE_CHR : idx, NO_CHANGE_HAPLOTYPE};
+                CN_CHANGE obs{.cn_state = 0, .num_wgd = 1,
+                              .cn_change_chr = encoded ? idx * CHANGE_CHR : idx,
+                              .cn_change_site = NO_CHANGE_HAPLOTYPE};
                 vector<int> tip_chr, tip_site;
                 set_tip_states_decomp(obs, tip_chr, tip_site, t, 0);
                 REQUIRE(tip_chr == vector<int>{idx});
@@ -379,13 +387,15 @@ void check_three_chains(const std::string& name, evo_tree& t, int ns, int is_tot
     for(const auto& [chr, sites] : site_obs){
         for(const auto& s : sites){
             vector<CN_CHANGE> obs;
-            for(int i = 0; i < ns; i++) obs.push_back(CN_CHANGE{0, num_wgd[i], chr_obs.at(chr)[i], s[i]});
+            for(int i = 0; i < ns; i++) obs.push_back(CN_CHANGE{.cn_state = 0, .num_wgd = num_wgd[i],
+                                                                .cn_change_chr = chr_obs.at(chr)[i],
+                                                                .cn_change_site = s[i]});
             vobs[chr].push_back(obs);
         }
     }
 
     vector<int> inodes = get_inodes_bottom_up(t, 0);
-    OBS_DECOMP obs_decomp{/*m_max*/ 1, /*max_wgd*/ 1, /*max_chr_change*/ 1, /*max_site_change*/ 1};
+    OBS_DECOMP obs_decomp{.m_max = 1, .max_wgd = 1, .max_chr_change = 1, .max_site_change = 1};
     LNL_TYPE lt{};
     lt.model = DECOMP;
     lt.cn_max = 8;
@@ -688,12 +698,13 @@ TEST_CASE("model-3 joint states stay optimal on a tree large enough to underflow
     vector<CN_CHANGE> obs;
     for(int i = 0; i < ns; i++){
         tips.push_back(i % 2 ? encode_change_pair(0, -1, m) : encode_change_pair(1, 0, m));
-        obs.push_back(CN_CHANGE{0, 0, NO_CHANGE_HAPLOTYPE, tips.back()});
+        obs.push_back(CN_CHANGE{.cn_state = 0, .num_wgd = 0, .cn_change_chr = NO_CHANGE_HAPLOTYPE,
+                                .cn_change_site = tips.back()});
     }
     map<int, vector<vector<CN_CHANGE>>> vobs{{1, {obs}}};
 
     vector<int> inodes = get_inodes_bottom_up(t, 0);
-    OBS_DECOMP obs_decomp{/*m_max*/ 1, /*max_wgd*/ 0, /*max_chr_change*/ 0, /*max_site_change*/ 1};
+    OBS_DECOMP obs_decomp{.m_max = 1, .max_wgd = 0, .max_chr_change = 0, .max_site_change = 1};
     LNL_TYPE lt{};
     lt.model = DECOMP;
     lt.cn_max = 8;

@@ -332,7 +332,8 @@ std::vector<Segment> convert(const std::string& cn_file, bool is_total){
                                  .max_chr_change_haplotype = 1, .max_site_change_haplotype = 2,
                                  .model = DECOMP, .is_total = is_total ? 1 : 0, .is_rcn = 0,
                                  .is_bin = 1, .incl_all = 1};
-    INPUT_DATA input{0, 0, 0, {}, {}, {}};
+    INPUT_DATA input{.num_invar_bins = 0, .num_total_bins = 0, .seg_size = 0,
+                     .sample_num_wgd = {}, .chr_max_change = {}, .site_max_change = {}};
     std::map<int, std::vector<std::vector<int>>> data;
     read_data_var_regions_by_chr_change(data, cn_file, "", "", property, input, 0);
 

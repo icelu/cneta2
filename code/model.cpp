@@ -338,27 +338,27 @@ vector<Transition> build_transitions(const vector<pair<int,int>>& states,
         // subtract on The Pair a: (a,b) -> (a-1,b)
         if (a > 0) {
             pair<int,int> next = {a - 1, b};
-            transitions.push_back({from, idx.at(next), cn_decrease_rate, "subtract_a"});
+            transitions.push_back({.from = from, .to = idx.at(next), .rate = cn_decrease_rate, .label = "subtract_a"});
         }
 
         // add on The Pair a: (a,b) -> (a+1,b)
         // biological rule: a must already exist, so a > 0
         if (a > 0 && a < max_hap_cn && (a + 1 + b) <= mat_tcn) {
             pair<int,int> next = {a + 1, b};
-            transitions.push_back({from, idx.at(next), cn_increase_rate, "add_a"});
+            transitions.push_back({.from = from, .to = idx.at(next), .rate = cn_increase_rate, .label = "add_a"});
         }
 
         // subtract on The Pair b: (a,b) -> (a,b-1)
         if (b > 0) {
             pair<int,int> next = {a, b - 1};
-            transitions.push_back({from, idx.at(next), cn_decrease_rate, "subtract_b"});
+            transitions.push_back({.from = from, .to = idx.at(next), .rate = cn_decrease_rate, .label = "subtract_b"});
         }
 
         // add on The Pair b: (a,b) -> (a,b+1)
         // biological rule: b must already exist, so b > 0
         if (b > 0 && b < max_hap_cn && (a + b + 1) <= mat_tcn) {
             pair<int,int> next = {a, b + 1};
-            transitions.push_back({from, idx.at(next), cn_increase_rate, "add_b"});
+            transitions.push_back({.from = from, .to = idx.at(next), .rate = cn_increase_rate, .label = "add_b"});
         }
     }
 

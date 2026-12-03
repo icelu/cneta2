@@ -1888,10 +1888,16 @@ int main(int argc, char** const argv){
 
     print_desc(cons, estmu, correct_bias, use_repeat, optim, model, is_total, age, cn_type);
 
-    INPUT_PROPERTY input_property{Ns, cn_max, max_wgd, max_chr_change_haplotype, max_site_change_haplotype, model, is_total, is_rcn, is_bin, incl_all};
+    INPUT_PROPERTY input_property{.Ns = Ns, .cn_max = cn_max, .max_wgd = max_wgd,
+                                  .max_chr_change_haplotype = max_chr_change_haplotype,
+                                  .max_site_change_haplotype = max_site_change_haplotype,
+                                  .model = model, .is_total = is_total, .is_rcn = is_rcn,
+                                  .is_bin = is_bin, .incl_all = incl_all};
     print_input_property(input_property);
 
-    INPUT_DATA input_data{num_invar_bins, num_total_bins, Nchar, sample_num_wgd, chr_max_change, site_max_change};
+    INPUT_DATA input_data{.num_invar_bins = num_invar_bins, .num_total_bins = num_total_bins,
+                          .seg_size = Nchar, .sample_num_wgd = sample_num_wgd,
+                          .chr_max_change = chr_max_change, .site_max_change = site_max_change};
     if(debug > 1) cout << "Input data before reading copy numbers: " << input_data << std::endl;
 
 
@@ -2019,9 +2025,16 @@ int main(int argc, char** const argv){
     // they count; the previous rule (n = Nchar) counted them with incl_all=1 only.
     bool invar_sites_listed = (!is_bin && incl_all);
     int n_sites_for_ic = Nchar + ((!invar_sites_listed && correct_bias) ? num_invar_bins : 0);
-    lnl_type = {model, cn_max, max_wgd, max_chr_change_haplotype, max_site_change_haplotype, is_total, cons, max_tobs, age, use_repeat, correct_bias, num_invar_bins, n_sites_for_ic, cn_type, knodes};
+    lnl_type = {.model = model, .cn_max = cn_max, .max_wgd = max_wgd,
+                .max_chr_change_haplotype = max_chr_change_haplotype,
+                .max_site_change_haplotype = max_site_change_haplotype,
+                .is_total = is_total, .cons = cons, .max_tobs = max_tobs, .patient_age = age,
+                .use_repeat = use_repeat, .correct_bias = correct_bias,
+                .num_invar_bins = num_invar_bins, .n_sites_for_ic = n_sites_for_ic,
+                .cn_type = cn_type, .knodes = knodes};
     // important variables for independent Markov chains model
-    obs_decomp = {m_max, max_wgd_sample, max_chr_change, max_site_change};
+    obs_decomp = {.m_max = m_max, .max_wgd = max_wgd_sample, .max_chr_change = max_chr_change,
+                  .max_site_change = max_site_change};
 
     int opt_one_branch = 0; // optimize all branches by default
     opt_type.estmu = estmu;
@@ -2092,7 +2105,7 @@ int main(int argc, char** const argv){
 
       // nodes are in an order suitable for dynamic programming (lower nodes at first, which may be changed after topolgy change)
       initialize_knodes(lnl_type.knodes, Ns);
-      ITREE_PARAM itree_param{Ne, beta, gtime};
+      ITREE_PARAM itree_param{.Ne = Ne, .beta = beta, .gtime = gtime};
       find_ML_tree(real_tstring, num_total_bins, ofile, tree_search, Ns, Npop, Ngen, init_tree, dir_itrees, max_static, ssize, optim, rates, itree_param, vobs, vobs_change, obs_decomp, comps, lnl_type, opt_type, mode, loglh_epsilon, speed_nni, debug);
 
     }else if(mode == 1){   // test mode

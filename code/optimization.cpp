@@ -248,7 +248,7 @@ void max_likelihood(evo_tree& rtree, const map<int, vector<vector<int>>>& vobs, 
   gsl_vector_set_all(ss, ssize);
 
   // Initialize method and iterate
-  GSL_PARAM gsl_param = {rtree, vobs, lnl_type};
+  GSL_PARAM gsl_param = {.rtree = rtree, .vobs = vobs, .lnl_type = lnl_type};
   GSL_PARAM* p = &gsl_param;
   void* pv = p;
   minex_func.n = npar;

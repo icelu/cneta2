@@ -1626,7 +1626,7 @@ void evo_tree::write_with_mut(ofstream& of, const vector<int>& nmuts, int bsr_mo
   struct Slot { const char* name; double global; double RateSet::* field; };
   vector<Slot> slots;
   if(has_edge_rates){
-    auto add = [&](const char* n, double g, double RateSet::* f){ if(g > 0) slots.push_back({n,g,f}); };
+    auto add = [&](const char* n, double g, double RateSet::* f){ if(g > 0) slots.push_back({.name = n, .global = g, .field = f}); };
     switch(cn_type){
       case 0:  add("dup",dup_rate,&RateSet::dup); add("del",del_rate,&RateSet::del); break;  // ONLY_SEG
       case 1:  add("chr_gain",chr_gain_rate,&RateSet::chr_gain);                             // EXCLUDE_SEG

@@ -373,7 +373,7 @@ inline int bsr_mu0_index(int nparams_est, int n_types_per_edge, int n_bsr_edges,
 inline vector<BsrRateSlot> get_bsr_rate_slots(const evo_tree& rtree, int cn_type){
     vector<BsrRateSlot> slots;
     auto add = [&](const char* name, double evo_tree::* tr, double RateSet::* ef){
-        if(rtree.*tr > 0) slots.push_back({name, tr, ef});
+        if(rtree.*tr > 0) slots.push_back({.name = name, .tree_rate = tr, .edge_field = ef});
     };
     switch(cn_type){
         case ONLY_SEG:
