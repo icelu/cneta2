@@ -158,6 +158,32 @@ Node::Node(const Node& _n2){
 }
 
 
+// Same rule as the copy constructor: the neighbours are not copied, because
+// _n2 owns them and frees them in its destructor. This node's own neighbours
+// are freed; evo_tree::generate_neighbors() builds new ones when needed.
+Node& Node::operator=(const Node& _n2){
+  if(this == &_n2) return *this;
+
+  deleteNeighbors();
+
+  id = _n2.id;
+
+  isRoot = _n2.isRoot;
+  isLeaf = _n2.isLeaf;
+
+  parent = _n2.parent;
+  e_in = _n2.e_in;
+  e_ot.assign(_n2.e_ot.begin(), _n2.e_ot.end());
+  daughters.assign(_n2.daughters.begin(), _n2.daughters.end());
+
+  height = _n2.height;
+  time = _n2.time;
+  age = _n2.age;
+
+  return *this;
+}
+
+
 bool Node::is_leaf(){
     return neighbors.size() <= 1;
 }
@@ -394,6 +420,8 @@ evo_tree::evo_tree(const evo_tree& _t2){
 
 
 evo_tree& evo_tree::operator=(const evo_tree& _t2){
+    if(this == &_t2) return *this;
+
     nleaf = _t2.nleaf;
 
     root_node_id = _t2.root_node_id;
@@ -745,7 +773,7 @@ void evo_tree::update_neighbor_lengths(Node* node, Node* dad){
 
 
 void evo_tree::delete_neighbors(){
-  for(auto n : this->nodes){
+  for(auto& n : this->nodes){   // by reference: a copy of a node has no neighbours
     n.deleteNeighbors();
   }
 }
