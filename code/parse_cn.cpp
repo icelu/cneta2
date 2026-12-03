@@ -1700,7 +1700,10 @@ void get_obs_vector_by_chr_change(const map<int, vector<vector<int>>>& data_chan
             // print_vector<int>(data[nchr][nc]);            
             int j = 3;  // The first three elements in the vector are: chr, start, end; so copy numbers start from index 3
             for(int i = 0; i < Ns; i++){  // CN_CHANGE has 4 elements
-                CN_CHANGE cn_change = {data_change.at(nchr).at(nc)[j], data_change.at(nchr).at(nc)[j + 1], data_change.at(nchr).at(nc)[j + 2], data_change.at(nchr).at(nc)[j + 3]};  // The first three elements in the vector are: chr, start, end; so copy numbers start from index 3
+                CN_CHANGE cn_change = {.cn_state = data_change.at(nchr).at(nc)[j],
+                                       .num_wgd = data_change.at(nchr).at(nc)[j + 1],
+                                       .cn_change_chr = data_change.at(nchr).at(nc)[j + 2],
+                                       .cn_change_site = data_change.at(nchr).at(nc)[j + 3]};
                 j = j + 4; 
                 obs.push_back(cn_change);
             }

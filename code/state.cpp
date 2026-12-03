@@ -1363,7 +1363,8 @@ void get_ancestral_states_site_decomp(LNL_TABLE& lnl_table, STATE_TABLE& state_t
         // loop over possible observed states of start nodes
         int Ns = rtree.nleaf - 1;
         if(k == 2 * Ns){    // root node is always normal, for edge (Ns + 1, 2Ns)
-            CN_CHANGE sp {NORM_PLOIDY, 0, NO_CHANGE_HAPLOTYPE, NO_CHANGE_HAPLOTYPE};
+            CN_CHANGE sp{.cn_state = NORM_PLOIDY, .num_wgd = 0, .cn_change_chr = NO_CHANGE_HAPLOTYPE,
+                         .cn_change_site = NO_CHANGE_HAPLOTYPE};
             if(debug) cout << "Getting states for MRCA node " << k + 1 << " with state " << sp << endl;
             get_max_prob_children_decomp(lnl_table, state_table, rtree, pmat_decomp, k, dim_decomp, sp, ni, nj, blen, DECOMP, use_edge_rates, debug);
         }else{
@@ -1598,7 +1599,9 @@ void extract_tree_ancestral_state_decomp(const evo_tree& rtree, const vector<int
         cout << "Exatract most likely joint estimation of ancestral nodes under independent chain model" << endl;
     }
 
-    CN_CHANGE parent_state = {NORM_PLOIDY, 0, NO_CHANGE_HAPLOTYPE, NO_CHANGE_HAPLOTYPE};
+    CN_CHANGE parent_state = {.cn_state = NORM_PLOIDY, .num_wgd = 0,
+                              .cn_change_chr = NO_CHANGE_HAPLOTYPE,
+                              .cn_change_site = NO_CHANGE_HAPLOTYPE};
     asr_states[rtree.nleaf] = parent_state;   // for root, adaption of step 4 of Pupko algorithm
 
     // Step 5 of Pupko algorithm
@@ -1643,8 +1646,8 @@ void extract_tree_ancestral_state_decomp(const evo_tree& rtree, const vector<int
         // haplotype-specific CN: state index for haplotype-specific CN
         int cn = get_cn_from_state_decomp(state_wgd, state_chr, state_site, lnl_type);
 
-        // has to follow the order of variables
-        CN_CHANGE state = {cn, state_wgd, state_chr, state_site};
+        CN_CHANGE state = {.cn_state = cn, .num_wgd = state_wgd, .cn_change_chr = state_chr,
+                           .cn_change_site = state_site};
         asr_states[nid] = state;
 
         if(debug){

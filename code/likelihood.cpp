@@ -1825,9 +1825,10 @@ double get_likelihood_change(evo_tree& rtree, const map<int, vector<vector<CN_CH
     if(lnl_type.correct_bias){
         if(debug) cout << "Correcting for the skip of invariant sites" << endl;          
         vector<vector<double>> lnl_table_seg;
-        CN_CHANGE invariant{2, 0, 0, 0};   // real copy number change for total CN
+        CN_CHANGE invariant{.cn_state = 2, .num_wgd = 0, .cn_change_chr = 0, .cn_change_site = 0};   // real copy number change for total CN
         if (!lnl_type.is_total) {
-            invariant = {2, 0, NO_CHANGE_HAPLOTYPE, NO_CHANGE_HAPLOTYPE};  // state index for haplotype-specific CN
+            invariant = {.cn_state = 2, .num_wgd = 0, .cn_change_chr = NO_CHANGE_HAPLOTYPE,
+                         .cn_change_site = NO_CHANGE_HAPLOTYPE};  // state index for haplotype-specific CN
         }
         vector<CN_CHANGE> obs(rtree.nleaf - 1, invariant);
         initialize_lnl_table_site(lnl_table_seg, rtree, obs, dim_decomp, lnl_type, debug);
@@ -1933,9 +1934,10 @@ double get_likelihood_change_variable_rate(evo_tree& rtree, const map<int, vecto
     if(lnl_type.correct_bias){
         if(debug) cout << "Correcting for the skip of invariant sites" << endl;
 
-        CN_CHANGE invariant{2, 0, 0, 0};
+        CN_CHANGE invariant{.cn_state = 2, .num_wgd = 0, .cn_change_chr = 0, .cn_change_site = 0};
         if (!lnl_type.is_total) {
-            invariant = {2, 0, NO_CHANGE_HAPLOTYPE, NO_CHANGE_HAPLOTYPE};
+            invariant = {.cn_state = 2, .num_wgd = 0, .cn_change_chr = NO_CHANGE_HAPLOTYPE,
+                         .cn_change_site = NO_CHANGE_HAPLOTYPE};
         }
         vector<CN_CHANGE> obs(rtree.nleaf - 1, invariant);
 

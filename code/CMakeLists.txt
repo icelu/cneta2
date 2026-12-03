@@ -51,6 +51,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-ffp-contract=off)
 endif()
 
+# Warn when a struct filled by position leaves fields out, the sign that a
+# field was added to the struct but not to every place that fills it. Fill
+# structs by field name ({.model = model, ...}) so no value can land in the
+# wrong field.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-Wmissing-field-initializers)
+endif()
+
 # Build optimised by default. With no build type CMake adds no -O flag at all,
 # so build.sh produced unoptimised programs while the legacy makefile uses
 # -O3. Match the makefile (-O3, assertions kept) so the two builds compute the

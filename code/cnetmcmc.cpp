@@ -2285,7 +2285,7 @@ int main (int argc, char ** const argv) {
     cout << "version:" << "\t" << version_string() << endl;
     seed = setup_rng(r, seed);
 
-    ITREE_PARAM itree_param{epop, beta, gtime};
+    ITREE_PARAM itree_param{.Ne = epop, .beta = beta, .gtime = gtime};
 
     if(model == MK){
         cout << "Assuming Mk model " << endl;
@@ -2335,7 +2335,9 @@ int main (int argc, char ** const argv) {
     }
 
     INPUT_PROPERTY input_property{Ns, cn_max, model, is_total, 0, is_bin, incl_all};
-    INPUT_DATA input_data{num_invar_bins, num_total_bins, Nchar, sample_num_wgd, chr_max_change, site_max_change};
+    INPUT_DATA input_data{.num_invar_bins = num_invar_bins, .num_total_bins = num_total_bins,
+                          .seg_size = Nchar, .sample_num_wgd = sample_num_wgd,
+                          .chr_max_change = chr_max_change, .site_max_change = site_max_change};
 
     read_data_var_regions_by_chr_state(data, data_file, seg_file, input_property, input_data, debug);
     // input vector for tree building
@@ -2449,9 +2451,17 @@ int main (int argc, char ** const argv) {
     // sites that enter the likelihood, same rule as in cnetml.cpp (unused by the sampler)
     bool invar_sites_listed = (!is_bin && incl_all);
     int n_sites_for_ic = Nchar + ((!invar_sites_listed && correct_bias) ? num_invar_bins : 0);
-    lnl_type = {model, cn_max, max_wgd, max_chr_change_haplotype, max_site_change_haplotype, is_total, cons, max_tobs, age, use_repeat, correct_bias, num_invar_bins, n_sites_for_ic, cn_type, knodes};
+    lnl_type = {.model = model, .cn_max = cn_max, .max_wgd = max_wgd,
+                .max_chr_change_haplotype = max_chr_change_haplotype,
+                .max_site_change_haplotype = max_site_change_haplotype,
+                .is_total = is_total, .cons = cons, .max_tobs = max_tobs, .patient_age = age,
+                .use_repeat = use_repeat, .correct_bias = correct_bias,
+                .num_invar_bins = num_invar_bins, .n_sites_for_ic = n_sites_for_ic,
+                .cn_type = cn_type, .knodes = knodes};
 
-    obs_decomp = {m_max, max_wgd_sample, max_chr_change_haplotype, max_site_change_haplotype};
+    obs_decomp = {.m_max = m_max, .max_wgd = max_wgd_sample,
+                  .max_chr_change = max_chr_change_haplotype,
+                  .max_site_change = max_site_change_haplotype};
 
     vector<double> ref_rates;
     if(model == MK){

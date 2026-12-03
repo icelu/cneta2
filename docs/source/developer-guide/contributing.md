@@ -30,6 +30,12 @@ instead of a type, e.g. `rw/rlc-aicc`.
 e.g. `Reject invalid copy-number files with clear error messages`. The
 titles become the release notes (see [Versions and releases](releases.md)).
 
+**Structs**: fill a struct by field name, not by position:
+`INPUT_PROPERTY p{.Ns = Ns, .cn_max = cn_max, ...}`. Then no value moves
+into the wrong field when someone adds a field to the struct. The build
+warns (`-Wmissing-field-initializers`) when a struct filled by position
+leaves out a field.
+
 ```bash
 git checkout -b <branch-name>
 

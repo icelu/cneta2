@@ -43,24 +43,30 @@ AsrInput load_fixture(){
     AsrInput in;
 
     const int cn_max = 4, max_wgd = 1, max_chr_change_haplotype = 1, max_site_change_haplotype = 2;
-    INPUT_PROPERTY prop{NS, cn_max, max_wgd, max_chr_change_haplotype, max_site_change_haplotype,
-                        DECOMP, /*is_total*/ 1, /*is_rcn*/ 0, /*is_bin*/ 0, /*incl_all*/ 1};
-    INPUT_DATA data{0, 0, 0, vector<int>(NS, 0), vector<int>(NS, 0), vector<int>(NS, 0)};
+    INPUT_PROPERTY prop{.Ns = NS, .cn_max = cn_max, .max_wgd = max_wgd,
+                        .max_chr_change_haplotype = max_chr_change_haplotype,
+                        .max_site_change_haplotype = max_site_change_haplotype,
+                        .model = DECOMP, .is_total = 1, .is_rcn = 0, .is_bin = 0, .incl_all = 1};
+    INPUT_DATA data{.num_invar_bins = 0, .num_total_bins = 0, .seg_size = 0,
+                    .sample_num_wgd = vector<int>(NS, 0), .chr_max_change = vector<int>(NS, 0),
+                    .site_max_change = vector<int>(NS, 0)};
     map<int, vector<vector<int>>> data_change;
     read_data_var_regions_by_chr_change(data_change, data_path("tiny-cn.txt.gz"), "", "", prop, data, 0);
     get_obs_vector_by_chr_change(data_change, in.vobs_change, NS);
 
     int max_site_change = *max_element(data.site_max_change.begin(), data.site_max_change.end());
-    in.obs_decomp = {/*m_max*/ 1, /*max_wgd*/ 0, /*max_chr_change*/ 0, max_site_change};
+    in.obs_decomp = {.m_max = 1, .max_wgd = 0, .max_chr_change = 0, .max_site_change = max_site_change};
 
     in.tree = read_tree_info(data_path("tiny-tree.txt"), NS);
     restore_mutation_rates(in.tree, vector<double>{0, 0.001, 0.001, 0, 0, 0});
     in.inodes = get_inodes_bottom_up(in.tree, 0);
 
-    in.lnl_type = {DECOMP, cn_max, max_wgd, max_chr_change_haplotype, max_site_change_haplotype,
-                   /*is_total*/ 1, /*cons*/ 1, /*max_tobs*/ 4.0, /*age*/ 100,
-                   /*use_repeat*/ 1, /*correct_bias*/ 0, data.num_invar_bins, data.seg_size,
-                   /*cn_type*/ 0, in.inodes};
+    in.lnl_type = {.model = DECOMP, .cn_max = cn_max, .max_wgd = max_wgd,
+                   .max_chr_change_haplotype = max_chr_change_haplotype,
+                   .max_site_change_haplotype = max_site_change_haplotype,
+                   .is_total = 1, .cons = 1, .max_tobs = 4.0, .patient_age = 100,
+                   .use_repeat = 1, .correct_bias = 0, .num_invar_bins = data.num_invar_bins,
+                   .n_sites_for_ic = data.seg_size, .cn_type = 0, .knodes = in.inodes};
     return in;
 }
 
