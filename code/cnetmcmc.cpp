@@ -2334,7 +2334,12 @@ int main (int argc, char ** const argv) {
         }
     }
 
-    INPUT_PROPERTY input_property{Ns, cn_max, model, is_total, 0, is_bin, incl_all};
+    // cnetmcmc reads absolute copy numbers only, so is_rcn is 0
+    INPUT_PROPERTY input_property{.Ns = Ns, .cn_max = cn_max, .max_wgd = max_wgd,
+                                  .max_chr_change_haplotype = max_chr_change_haplotype,
+                                  .max_site_change_haplotype = max_site_change_haplotype,
+                                  .model = model, .is_total = is_total, .is_rcn = 0,
+                                  .is_bin = is_bin, .incl_all = incl_all};
     INPUT_DATA input_data{.num_invar_bins = num_invar_bins, .num_total_bins = num_total_bins,
                           .seg_size = Nchar, .sample_num_wgd = sample_num_wgd,
                           .chr_max_change = chr_max_change, .site_max_change = site_max_change};

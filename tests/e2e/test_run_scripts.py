@@ -116,17 +116,6 @@ def test_run_cnetml_stops_when_its_input_is_missing(repo_root, scripts_dir,
     assert "Start running cnetml" not in result.stdout, str(result)
 
 
-@pytest.mark.xfail(
-    reason="run-cnetmcmc.sh ships with an inconsistent configuration: it "
-           "passes is_total=1 with <prefix>-cn.txt.gz (4 columns), but "
-           "config/cnet_mcmc.cfg sets model=2, which needs the 5-column "
-           "<prefix>-haplotype-cn.txt.gz. cnetmcmc prints 'There should be "
-           "5 columns...' and exits 1, and the script now reports the failed "
-           "chain and exits non-zero. Which side to change -- the input file "
-           "with is_total=0, or model=1 in the config -- is a question for the "
-           "researchers.",
-    strict=False,
-)
 def test_run_cnetmcmc_after_cnets(repo_root, scripts_dir, script_env, data_dir,
                                   run):
     outdir, env = script_env

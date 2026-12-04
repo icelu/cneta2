@@ -192,9 +192,8 @@ def cnetmcmc_args(cn_file: Path, times_file: Path, tree_file: Path,
                   **overrides: Any) -> list[str]:
     """Run the MCMC sampler.
 
-    ``--is_total 0`` with a haplotype-specific input file, because the
-    configuration uses ``model=2``. Passing total copy numbers with that model
-    makes cnetmcmc stop with a column-count error -- see test_run_scripts.py.
+    ``--is_total 0``, for the haplotype-specific input file (five columns).
+    Pass ``--is_total 1`` in the overrides for total copy numbers.
     """
     options: dict[str, Any] = {
         "-s": NS,

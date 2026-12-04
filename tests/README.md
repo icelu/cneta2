@@ -99,7 +99,7 @@ fixed — the assertion should then pass as written.
 
 | Where | Issue |
 |---|---|
-| `e2e/test_run_scripts.py` (`xfail`) | `bin/run-cnetmcmc.sh` passes total copy numbers (`is_total=1`, 4 columns) while `config/cnet_mcmc.cfg` sets `model=2`, which needs the 5-column haplotype file, so the default run fails. The script now reports the failed chain and exits non-zero; which side to change (the input file or the model) is a question for the researchers. |
+| `e2e/test_cnetml.py`, `test_leaving_the_invariant_sites_out_scores_the_same[3]` (`xfail`) | Under model 3, leaving the invariant sites out (`--incl_all 0`) gives a different log-likelihood from listing them (`--incl_all 1`); see #49. |
 
 ## Adding a test
 
