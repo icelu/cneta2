@@ -8,10 +8,13 @@ from 2000 draws to 50 so the suite stays quick.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from helpers import cli
-from helpers.outputs import is_balanced_newick, read_mcmc_params, read_mcmc_trees
+from helpers.outputs import (is_balanced_newick, read_copy_numbers, read_mcmc_params,
+                             read_mcmc_trees)
 
 from conftest import Simulation
 
@@ -33,7 +36,7 @@ def mcmc_run(tmp_path_factory, data_dir, tiny_sim: Simulation, cnetmcmc, run):
     result = run([
         cnetmcmc,
         *cli.cnetmcmc_args(
-            # model=2 in the config means haplotype-specific input.
+            # haplotype-specific input; cli.cnetmcmc_args passes --is_total 0
             cn_file=tiny_sim.haplotype_cn,
             times_file=tiny_sim.times,
             tree_file=tiny_sim.tree,
@@ -165,25 +168,85 @@ def test_shipped_config_loads_and_the_command_line_overrides_it(
     )
 
 
-def test_total_copy_number_input_is_rejected_for_the_haplotype_model(
-    tmp_path, data_dir, tiny_sim: Simulation, cnetmcmc, run
-):
-    """model=2 needs five columns; passing total copy numbers must not be
-    silently accepted.
+def test_total_copy_numbers_are_read_with_is_total_1(tmp_path, data_dir,
+                                                     tiny_sim: Simulation,
+                                                     cnetmcmc, run):
+    """model=2 also takes total copy numbers: the four-column file with
+    --is_total 1 runs a chain.
 
-    This is exactly the mismatch that bin/run-cnetmcmc.sh currently ships
-    with -- see test_run_scripts.py.
+    cnetmcmc used to hand its input options to the reader in the wrong
+    fields, so is_total took the value of incl_all (0 in mcmc-ci.cfg) and
+    this file was rejected for having four columns, not five.
     """
+    trace_param = tmp_path / "chain.p"
+    run([
+        cnetmcmc,
+        *cli.cnetmcmc_args(
+            cn_file=tiny_sim.cn,          # total CN: four columns
+            times_file=tiny_sim.times,
+            tree_file=tiny_sim.tree,
+            config_file=data_dir / "mcmc-ci.cfg",
+            trace_param=trace_param,
+            trace_tree=tmp_path / "chain.t",
+            **{"--is_total": 1},
+        ),
+    ]).assert_ok()
+
+    assert trace_param.is_file(), "no parameter trace written"
+
+
+@pytest.mark.parametrize("incl_all", [0, 1])
+def test_incl_all_decides_which_sites_are_kept(tmp_path, data_dir,
+                                               tiny_sim: Simulation,
+                                               cnetmcmc, run, incl_all):
+    """With --is_bin 0, incl_all 1 keeps every input site and incl_all 0 only
+    the sites that are not normal (total copy number 2) in every sample.
+
+    cnetmcmc used to read incl_all as 0 whatever it was given: with total
+    copy numbers and incl_all 1 it kept 7 of the 50 sites of this file.
+    """
+    normal: dict[tuple[int, int], bool] = {}
+    for _, chrom, site, cn in read_copy_numbers(tiny_sim.cn).rows:
+        normal[(chrom, site)] = normal.get((chrom, site), True) and cn == 2
+    n_all = len(normal)
+    n_variable = sum(1 for is_normal in normal.values() if not is_normal)
+    assert 0 < n_variable < n_all, "the test data needs normal and changed sites"
+
     result = run([
         cnetmcmc,
         *cli.cnetmcmc_args(
-            cn_file=tiny_sim.cn,          # total CN: only four columns
+            cn_file=tiny_sim.cn,
             times_file=tiny_sim.times,
             tree_file=tiny_sim.tree,
             config_file=data_dir / "mcmc-ci.cfg",
             trace_param=tmp_path / "chain.p",
             trace_tree=tmp_path / "chain.t",
-            **{"--is_total": 1},
+            **{"--is_total": 1, "--is_bin": 0, "--incl_all": incl_all},
+        ),
+    ]).assert_ok()
+
+    kept = re.search(r"Total number of segments:\s+(\d+)", result.stdout)
+    assert kept, "no site count in the output:\n" + str(result)
+    expected = n_all if incl_all else n_variable
+    assert int(kept.group(1)) == expected, (
+        f"incl_all {incl_all}: kept {kept.group(1)} sites, expected {expected}"
+    )
+
+
+def test_a_file_that_does_not_match_is_total_is_rejected(tmp_path, data_dir,
+                                                        tiny_sim: Simulation,
+                                                        cnetmcmc, run):
+    """--is_total 0 needs the five-column haplotype-specific file; the
+    four-column total file must not be silently accepted."""
+    result = run([
+        cnetmcmc,
+        *cli.cnetmcmc_args(
+            cn_file=tiny_sim.cn,          # four columns, with --is_total 0
+            times_file=tiny_sim.times,
+            tree_file=tiny_sim.tree,
+            config_file=data_dir / "mcmc-ci.cfg",
+            trace_param=tmp_path / "chain.p",
+            trace_tree=tmp_path / "chain.t",
         ),
     ])
 
@@ -201,19 +264,17 @@ def test_rejected_input_exits_non_zero(tmp_path, data_dir, tiny_sim: Simulation,
     """A fatal input error must be visible to the caller as a non-zero status.
 
     This is what lets a shell script, CI job, or Nextflow process notice that
-    a chain never ran. bin/run-cnetmcmc.sh currently discards it -- see
-    test_run_scripts.py.
+    a chain never ran.
     """
     result = run([
         cnetmcmc,
         *cli.cnetmcmc_args(
-            cn_file=tiny_sim.cn,
+            cn_file=tiny_sim.cn,          # four columns, with --is_total 0
             times_file=tiny_sim.times,
             tree_file=tiny_sim.tree,
             config_file=data_dir / "mcmc-ci.cfg",
             trace_param=tmp_path / "chain.p",
             trace_tree=tmp_path / "chain.t",
-            **{"--is_total": 1},
         ),
     ])
 
