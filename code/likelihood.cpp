@@ -818,7 +818,7 @@ void get_likelihood_per_chr(vector<vector<double>>& lnl_table_chr, const evo_tre
         int nj = rtree.edges[rtree.nodes[k].e_ot[1]].end;
         double blj = rtree.edges[rtree.nodes[k].e_ot[1]].length;
     
-        map<double, double*> pmats_chr = pmat_decomp.pmats_chr;
+        const map<double, double*>& pmats_chr = pmat_decomp.pmats_chr;
         double* pbli_chr = pmats_chr.at(bli);
         double* pblj_chr = pmats_chr.at(blj);
         
@@ -944,7 +944,7 @@ void get_likelihood_wgd(vector<vector<double>>& lnl_table_wgd, const evo_tree& r
         int nj = rtree.edges[rtree.nodes[k].e_ot[1]].end;
         double blj = rtree.edges[rtree.nodes[k].e_ot[1]].length;
    
-        map<double, double*> pmats_wgd = pmat_decomp.pmats_wgd;
+        const map<double, double*>& pmats_wgd = pmat_decomp.pmats_wgd;
         double* pbli_wgd = pmats_wgd.at(bli);
         double* pblj_wgd = pmats_wgd.at(blj);
 
@@ -1362,7 +1362,7 @@ void get_likelihood_site_change(vector<vector<double>>& lnl_table_seg, const evo
 
         double *pbli_seg, *pblj_seg;
 
-        map<double, double*> pmats_seg = pmat_decomp.pmats_seg;
+        const map<double, double*>& pmats_seg = pmat_decomp.pmats_seg;
         pbli_seg = pmats_seg.at(bli);
         pblj_seg = pmats_seg.at(blj);
         
