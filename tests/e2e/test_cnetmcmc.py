@@ -9,6 +9,7 @@ from 2000 draws to 50 so the suite stays quick.
 from __future__ import annotations
 
 import re
+from itertools import groupby
 
 import pytest
 
@@ -230,6 +231,56 @@ def test_incl_all_decides_which_sites_are_kept(tmp_path, data_dir,
     expected = n_all if incl_all else n_variable
     assert int(kept.group(1)) == expected, (
         f"incl_all {incl_all}: kept {kept.group(1)} sites, expected {expected}"
+    )
+
+
+@pytest.mark.parametrize("is_bin", [0, 1])
+def test_is_bin_decides_whether_adjacent_sites_are_merged(
+    tmp_path, data_dir, cnetmcmc, run, is_bin
+):
+    """Duplicate fixture sites so ignoring --is_bin changes the site count."""
+    cn_file = tmp_path / "duplicated-cn.txt"
+    with cn_file.open("w") as out:
+        for sample, chrom, site, cn in read_copy_numbers(data_dir / "tiny-cn.txt.gz").rows:
+            for duplicate in (2 * site - 1, 2 * site):
+                out.write(f"{sample}\t{chrom}\t{duplicate}\t{cn}\n")
+
+    profiles: dict[tuple[int, int], list[int]] = {}
+    for sample, chrom, site, cn in read_copy_numbers(cn_file).rows:
+        if sample <= cli.NS:  # the reader skips the extra normal sample
+            profiles.setdefault((chrom, site), []).append(cn)
+    patterns = [(chrom, tuple(cns)) for (chrom, _), cns in sorted(profiles.items())]
+    normal = (2,) * cli.NS
+    n_variable = sum(cns != normal for _, cns in patterns)
+    # Group before dropping invariant sites: they separate variable runs.
+    # Including the chromosome prevents merging across chromosome boundaries.
+    n_merged = sum(cns != normal for (_, cns), _ in groupby(patterns))
+    assert 0 < n_merged < n_variable < len(patterns), (
+        "the fixture needs invariant sites and adjacent identical variable sites"
+    )
+
+    result = run([
+        cnetmcmc,
+        *cli.cnetmcmc_args(
+            cn_file=cn_file,
+            times_file=data_dir / "tiny-rel-times.txt",
+            tree_file=data_dir / "tiny-tree.txt",
+            config_file=data_dir / "mcmc-ci.cfg",
+            trace_param=tmp_path / "chain.p",
+            trace_tree=tmp_path / "chain.t",
+            **{"--is_total": 1, "--is_bin": is_bin, "--incl_all": 1},
+        ),
+    ]).assert_ok()
+
+    kept = re.search(
+        r"(?:Total number of segments|Found segments "
+        r"\(after merging consecutive bins\)):\s+(\d+)",
+        result.stdout,
+    )
+    assert kept, "no site count in the output:\n" + str(result)
+    expected = n_merged if is_bin else len(patterns)
+    assert int(kept.group(1)) == expected, (
+        f"is_bin {is_bin}: kept {kept.group(1)} sites, expected {expected}"
     )
 
 
